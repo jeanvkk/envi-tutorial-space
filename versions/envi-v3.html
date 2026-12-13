@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ENVI 遥感处理操作教程空间</title>
+<style>
+  :root{
+    --bg:#f4f6f8; --panel:#ffffff; --line:#e2e8ee; --text:#1f2d38; --sub:#5b6b78;
+    --accent:#2f6f5e; --accent-soft:#e7f1ee; --warn:#b45309; --warn-soft:#fef3e2;
+    --radius:10px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:"Noto Sans CJK SC","Microsoft YaHei",system-ui,sans-serif;background:var(--bg);color:var(--text);font-size:14px;line-height:1.7}
+  header{background:var(--panel);border-bottom:1px solid var(--line);padding:14px 20px;position:sticky;top:0;z-index:20}
+  header h1{font-size:18px;margin-bottom:10px}
+  .cover-row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+  .cover-row label{display:flex;align-items:center;gap:6px;color:var(--sub)}
+  .cover-row input{border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:13px;background:#fff;min-width:120px}
+  .toolbar{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+  button{border:1px solid var(--line);background:#fff;border-radius:8px;padding:7px 12px;font-size:13px;cursor:pointer;color:var(--text)}
+  button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  button.small{padding:4px 9px;font-size:12px}
+  button:hover{filter:brightness(.97)}
+  .layout{display:flex;gap:16px;max-width:1400px;margin:16px auto;padding:0 16px;align-items:flex-start}
+  nav{width:280px;flex:none;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
+  nav .nav-title{padding:12px 14px;font-weight:600;border-bottom:1px solid var(--line);color:var(--sub);font-size:13px}
+  nav ul{list-style:none;max-height:calc(100vh - 140px);overflow:auto}
+  nav li{display:flex;gap:10px;align-items:center;padding:11px 14px;border-bottom:1px solid var(--line);cursor:pointer}
+  nav li.active{background:var(--accent-soft)}
+  nav li.done .nav-title-text{color:var(--sub);text-decoration:line-through}
+  nav input[type=checkbox]{width:16px;height:16px;accent-color:var(--accent);flex:none}
+  .nav-title-text{flex:1}
+  .nav-idx{color:var(--sub);font-size:12px;flex:none}
+  main{flex:1;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:20px;min-height:calc(100vh - 120px)}
+  .step-head{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:16px}
+  .step-head h2{font-size:18px;flex:1;min-width:200px}
+  .field{margin-bottom:16px}
+  .field>label{display:block;font-weight:600;color:var(--sub);font-size:13px;margin-bottom:6px}
+  .editable{border:1px dashed var(--line);border-radius:8px;padding:9px 11px;background:#fbfcfc;min-height:38px;outline:none}
+  .editable:focus{border-color:var(--accent);background:#fff}
+  .editable[placeholder]:empty:before{content:attr(placeholder);color:#9aa8b2}
+  ol.flow{list-style:none;counter-reset:f}
+  ol.flow li{counter-increment:f;display:flex;gap:10px;align-items:center;margin-bottom:8px}
+  ol.flow li::before{content:counter(f);flex:none;width:24px;height:24px;border-radius:50%;background:var(--accent-soft);color:var(--accent);text-align:center;line-height:24px;font-size:12px}
+  ol.flow input{flex:1;border:1px solid var(--line);border-radius:8px;padding:7px 10px;font-size:13px}
+  table.params{width:100%;border-collapse:collapse}
+  table.params th,table.params td{border:1px solid var(--line);padding:7px 10px}
+  table.params th{background:#f7f9fa;color:var(--sub);font-weight:600;font-size:13px;text-align:left;width:35%}
+  table.params input{border:none;outline:none;width:100%;background:transparent;font-size:13px}
+  .note-box{background:var(--warn-soft);border:1px solid #f3d9ae;border-radius:8px;padding:10px 12px}
+  .file-row{display:flex;gap:12px;flex-wrap:wrap;color:var(--sub);font-size:13px}
+  .file-row div{flex:1;min-width:180px}
+  .file-row input{border:1px solid var(--line);border-radius:8px;padding:6px 10px;width:100%;font-size:13px}
+  .shots-list{display:flex;flex-wrap:wrap;gap:8px}
+  .shot-chip{background:#f1f5f6;border:1px solid var(--line);border-radius:20px;padding:5px 12px;font-size:12px;color:var(--sub)}
+  .images{margin-top:10px}
+  .img-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px;margin-top:10px}
+  .img-card{border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;background:#fff}
+  .img-card img{width:100%;height:130px;object-fit:cover;display:block;background:#eef2f3}
+  .img-meta{padding:8px 10px}
+  .img-meta input.cap{width:100%;border:none;outline:none;font-size:12px;margin-bottom:6px}
+  .img-meta .size{font-size:11px;color:var(--sub);margin-bottom:6px}
+  .img-ops{display:flex;gap:6px}
+  .upload-hint{color:var(--sub);font-size:12px;margin:8px 0}
+  .queue-status{font-size:12px;color:var(--accent);margin-left:8px}
+  .placeholder-note{color:var(--warn);font-size:12px}
+  footer.tip{max-width:1400px;margin:0 auto 20px;padding:0 16px;color:var(--sub);font-size:12px}
+  @media(max-width:860px){
+    .layout{flex-direction:column}
+    nav{width:100%}
+    nav ul{max-height:220px}
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>ENVI 遥感处理操作教程空间（ENVI 5.6.2 汉化版 · 菜单名待核对）</h1>
+  <div class="cover-row">
+    <label>姓名 <input id="cov-name" type="text" placeholder="填写姓名"></label>
+    <label>学号 <input id="cov-sid" type="text" placeholder="填写学号"></label>
+    <label>班级 <input id="cov-cls" type="text" placeholder="填写班级"></label>
+    <label>作业题目 <input id="cov-title" type="text" placeholder="填写题目" style="min-width:200px"></label>
+    <div class="toolbar">
+      <button id="btn-add" class="small">＋ 添加步骤（模板）</button>
+      <button id="btn-export" class="primary small">导出 Word 教程</button>
+      <button id="btn-backup" class="small">备份 JSON</button>
+    </div>
+  </div>
+</header>
+
+<div class="layout">
+  <nav>
+    <div class="nav-title">步骤目录（点击切换 · 勾选表示完成）</div>
+    <ul id="nav-list"></ul>
+  </nav>
+  <main id="main"></main>
+</div>
+
+<footer class="tip">
+  说明：所有文字、参数、图注均可直接在本页面修改，改动自动保存在当前浏览器本地；截图也保存在浏览器本地，建议完成后及时导出 Word。菜单中文名后括号内为英文对照，具体以你的 ENVI 版本为准。
+</footer>
+
+<script>
+/* ============ 默认数据 ============ */
+const FOLDERS = {RAW:'LANDSAT（原始影像）', RADC:'FSDB（辐射定标）', ATM:'DQJZ（大气校正）', PAN:'RHJG（融合）', MOS:'XQ（镶嵌）', CROP:'CJ（裁剪）', CLS:'FJDFL（非监督分类）'};
+
+function baseStep(id, title, purpose, principle, menu, flow, params, notes, shots, infile, outfile){
+  return {id, title, purpose, principle, menu, flow, params, notes, shots, infile, outfile, done:false, images:[]};
+}
+
+function defaultState(){
+  return {
+    cover:{name:'', sid:'', cls:'', title:''},
+    steps:[
+      baseStep('s0','第 0 步 数据下载','获取研究区 Landsat 8 OLI_TIRS 原始影像及元数据 MTL 文件。',
+        '从公开遥感数据源按路径（Path）、行（Row）、成像时间和云量筛选并下载影像与元数据。',
+        '地理空间数据云 gscloud.cn → 高级检索 → 数据集 Landsat 8 OLI_TIRS → 路径/行、时间、云量筛选 → 下载 → 解压存入原始影像文件夹。',
+        ['注册并登录地理空间数据云账号。','进入高级检索，数据集选择 Landsat 8 OLI_TIRS。','填写路径（Path）、行（Row）、成像时间范围与云量（建议 <5%）；路径行以本地 MTL 文件为准复核。','勾选需要的影像（两景相邻影像需有重叠，便于后续镶嵌）并下载。','解压压缩包，所有波段文件与 MTL 文件放在同一原始影像文件夹。','打开 MTL 文件核对 WRS_ROW、成像日期与中心坐标，不要修改 MTL 文件名。'],
+        [{k:'数据集',v:'Landsat 8 OLI_TIRS'},{k:'成像时间',v:'待填写（以 MTL 为准）'},{k:'云量',v:'< 5%'},{k:'路径 / 行',v:'待填写（以 MTL 为准）'},{k:'本地文件夹',v:FOLDERS.RAW}],
+        ['两景影像需保留重叠区域，便于镶嵌匀色。','解压后不要改动 MTL 与各波段文件名、不要拆散文件。','若数据来自其他公开平台，同样需保留完整元数据文件。'],
+        ['检索条件页面截图','下载完成页面截图','解压后文件夹与 MTL 文件截图'],
+        '网页检索结果', FOLDERS.RAW),
+
+      baseStep('s1','第 1 步 辐射定标（Radiometric Calibration）','将原始 DN 值转换为辐射亮度，消除传感器本身响应差异，为大气校正做准备。',
+        '原始 DN 值通过增益（Gain）与偏移（Bias）进行线性转换，得到物理意义明确的辐射亮度。',
+        'Toolbox（工具箱）→ Radiometric Correction（辐射校正）→ Radiometric Calibration（辐射定标）。',
+        ['在 ENVI 中打开原始多光谱影像。','打开辐射定标工具，选择待处理的多光谱影像。','定标类型选择 Radiance（辐射亮度），增益与偏移从 MTL 文件读取。','确认输出位深与单位符合课程要求。','选择输出目录 FSDB，执行定标并保存结果。','检查定标后影像灰度是否正常，无异常条带。'],
+        [{k:'定标类型',v:'Radiance（辐射亮度）'},{k:'增益 / 偏移',v:'从 MTL 文件读取'},{k:'输入文件夹',v:FOLDERS.RAW},{k:'输出文件夹',v:FOLDERS.RADC}],
+        ['大气校正前必须先完成辐射定标。','全色波段一般不参与多光谱波段的定标流程。','输出结果另存到 FSDB，不要覆盖原始影像。'],
+        ['辐射定标参数面板截图','定标后影像灰度图截图'],
+        FOLDERS.RAW, FOLDERS.RADC),
+
+      baseStep('s2','第 2 步 大气校正（FLAASH）','消除大气散射与吸收造成的辐射误差，得到接近真实地表反射率的影像。',
+        'FLAASH 基于辐射传输模型反演大气参数，对各波段反射率进行大气校正。',
+        'Toolbox（工具箱）→ Radiometric Correction（辐射校正）→ Atmospheric Correction Module（大气校正模块）→ FLAASH Atmospheric Correction（FLAASH 大气校正）。',
+        ['输入上一步辐射定标后的多光谱影像。','传感器类型选择 Landsat-8，像元大小填写 30 m。','景中心经纬度、成像日期与成像时间从 MTL 文件读取后填入。','大气模型按研究区气候与季节选择；气溶胶模型选择 Rural（乡村）。','设置输出目录 DQJZ，运行 FLAASH 校正。','校正后检查水体、植被等地物反射率曲线是否合理。'],
+        [{k:'传感器类型',v:'Landsat-8'},{k:'像元大小',v:'30 m'},{k:'中心坐标',v:'待填写（查 MTL）'},{k:'成像日期 / 时间',v:'待填写（查 MTL）'},{k:'大气模型',v:'待核对（按气候与季节选择）'},{k:'气溶胶模型',v:'Rural'},{k:'输入文件夹',v:FOLDERS.RADC},{k:'输出文件夹',v:FOLDERS.ATM}],
+        ['输入必须是辐射定标后的数据，不能直接用原始 DN 影像。','波段单位与缩放因子需符合 FLAASH 输入要求。','气溶胶反演选项按老师课程要求设置。','校正后如出现异常色偏，回头核对坐标、日期与大气模型参数。'],
+        ['FLAASH 主参数面板截图','坐标与大气参数填写截图','大气校正后影像截图'],
+        FOLDERS.RADC, FOLDERS.ATM),
+
+      baseStep('s3','第 3 步 全色锐化 / 融合（Pan Sharpening，B8 融合）','将 15 m 全色波段 B8 的空间细节与多光谱波段融合，在提高空间分辨率的同时保留地物色彩。',
+        '通过 Gram-Schmidt 等融合方法，把全色波段的空间细节注入多光谱波段，兼顾清晰度与光谱信息。',
+        'Toolbox（工具箱）→ Sharpening（锐化）→ Pan Sharpening（全色锐化）；融合方法可选 Gram-Schmidt。',
+        ['输入大气校正后的多光谱影像。','选择全色波段 B8 作为细节波段。','选择融合方法（如 Gram-Schmidt，以老师要求为准）。','设置输出目录 RHJG，执行融合。','检查融合后影像色彩是否失真、细节是否清晰。'],
+        [{k:'融合方法',v:'Gram-Schmidt（待核对）'},{k:'多光谱影像',v:FOLDERS.ATM},{k:'全色波段',v:'B8（15 m）'},{k:'输出文件夹',v:FOLDERS.PAN}],
+        ['全色波段与多光谱影像需完成配准。','融合后注意检查色彩偏移，保留原始多光谱结果备份。','输出像元大小与融合方法需在报告中写明。'],
+        ['融合参数面板截图','融合前后局部放大对比截图'],
+        FOLDERS.ATM, FOLDERS.PAN),
+
+      baseStep('s4','第 4 步 影像镶嵌（Mosaic）','将相邻两景融合影像拼接为覆盖整个研究区的完整影像。',
+        '按地理坐标对齐重叠区域，通过颜色匹配与接边线处理消除拼接痕迹后合并为一景。',
+        'Toolbox（工具箱）→ Mosaicking（镶嵌）→ Seamless Mosaic（无缝镶嵌）。',
+        ['新建镶嵌任务，添加两景融合后的影像。','检查两景重叠区域与配准精度。','设置颜色匹配方式（如直方图匹配），统一重叠区色调。','必要时调整接边线位置，避开明显地物边界。','预览研究区裁剪范围，输出镶嵌结果到 XQ。'],
+        [{k:'添加影像',v:FOLDERS.PAN + ' 两景'},{k:'颜色匹配',v:'直方图匹配'},{k:'输出文件夹',v:FOLDERS.MOS}],
+        ['两景影像投影坐标系必须一致。','重叠区注意消除重复拼接痕迹与亮度断层。','输出像元大小与融合结果保持一致。'],
+        ['镶嵌影像列表截图','重叠区与接边线截图','镶嵌全貌截图'],
+        FOLDERS.PAN, FOLDERS.MOS),
+
+      baseStep('s5','第 5 步 研究区裁剪（Subset）','按研究区边界矢量（或 ROI）裁去无关区域，得到目标范围影像。',
+        '以矢量边界或感兴趣区（ROI）对镶嵌影像做空间子集截取，只保留研究区范围。',
+        'Toolbox（工具箱）→ Raster Management（栅格管理）→ Subset Data from ROIs（感兴趣区子集提取）；也可使用 Shapefile 矢量裁剪。',
+        ['打开镶嵌后的影像。','导入研究区矢量边界 Shapefile，或在影像上绘制 ROI。','选择按矢量边界 / ROI 裁剪。','设置输出目录 CJ，执行裁剪。','检查裁剪边界是否完整、边缘波段是否齐全。'],
+        [{k:'裁剪边界',v:'矢量 Shapefile / ROI（待补充）'},{k:'输入文件夹',v:FOLDERS.MOS},{k:'输出文件夹',v:FOLDERS.CROP}],
+        ['矢量边界与影像投影需保持一致。','边界外背景值的处理方式按课程要求设置。','裁剪后检查边缘是否存在波段缺失或黑边异常。'],
+        ['边界叠加影像截图','裁剪结果截图'],
+        FOLDERS.MOS, FOLDERS.CROP),
+
+      baseStep('s6','第 6 步 非监督分类（Unsupervised Classification）','基于光谱聚类自动分出地物类别，再将初始类别合并为课程要求的目标类别。',
+        'IsoData / K-Means 按光谱距离迭代聚类；先分出较多初始类别，再结合样本与影像人工合并为目标类别。',
+        'Toolbox（工具箱）→ Classification（分类）→ Unsupervised Classification（非监督分类）→ IsoData Classification（IsoData 分类）。',
+        ['输入裁剪后的研究区影像。','设置初始类别数（先聚 30 类，以老师要求为准），设置迭代次数与聚类阈值。','输出初始分类图到 FJDFL。','对照样本与影像，将初始类别合并为 8 类：水体、林地、草地、农田、裸地、建筑、云、背景（类别名称以老师要求为准）。','输出最终分类图与类别图例，核对易混淆地物（裸地 / 建筑、农田 / 草地）。'],
+        [{k:'初始类别数',v:'30（待核对）'},{k:'迭代次数',v:'待填写（课程要求）'},{k:'目标类别',v:'水体 / 林地 / 草地 / 农田 / 裸地 / 建筑 / 云 / 背景（8 类，待老师确认）'},{k:'输入文件夹',v:FOLDERS.CROP},{k:'输出文件夹',v:FOLDERS.CLS}],
+        ['先聚类、后合并，不要一开始就设置为最终类别数。','合并类别时重点核对裸地与建筑、农田与草地等易混地物。','保留各类别颜色与图例说明，便于后续精度评价与制图。'],
+        ['分类参数面板截图','初始分类图截图','合并后分类图与图例截图'],
+        FOLDERS.CROP, FOLDERS.CLS)
+    ]
+  };
+}
+
+const TEMPLATES = {
+  supervised: baseStep('','监督分类（Supervised Classification）','选取训练样本建立分类规则，对研究区影像进行有监督地物分类。',
+    '在典型地物上绘制 ROI 作为训练样本，计算样本光谱特征后用最大似然等规则完成分类。',
+    'Toolbox（工具箱）→ Classification（分类）→ Supervised Classification（监督分类）→ 选择分类方法（如 Maximum Likelihood）。',
+    ['为每类地物建立训练样本 ROI 并检查样本可分离性。','选择分类方法，设置分类参数。','执行监督分类并输出结果。','对照样本检查错分、漏分区域，必要时补充样本后重分类。'],
+    [{k:'分类方法',v:'待核对（如最大似然）'},{k:'训练样本',v:'各类别 ROI'},{k:'输出文件夹',v:'待填写'}],
+    ['样本需具有代表性，同类样本光谱尽量集中。','类别定义与非监督分类保持一致，便于对比。'],
+    ['训练样本 ROI 截图','监督分类结果截图'],'',''),
+  accuracy: baseStep('','分类精度评价（Accuracy Assessment）','利用验证样本计算混淆矩阵与总体精度、Kappa 系数，评价分类结果可靠性。',
+    '在影像上生成独立于训练样本的验证点，对照真实地物建立混淆矩阵，统计精度指标。',
+    'Toolbox（工具箱）→ Classification（分类）→ Post Classification（分类后处理）→ Accuracy Assessment（精度评价）。',
+    ['生成验证样本点并核对真实类别。','建立分类结果与真实类别的混淆矩阵。','统计总体精度、Kappa 系数及各类别生产者 / 用户精度。','在报告中说明精度水平与主要误差来源。'],
+    [{k:'验证样本数量',v:'待填写'},{k:'评价指标',v:'混淆矩阵、总体精度、Kappa 系数'}],
+    ['验证样本不能与训练样本重复。','精度较低的类别需分析原因并说明改进方向。'],
+    ['混淆矩阵截图','精度指标统计截图'],'',''),
+  ndvi: baseStep('','NDVI 植被指数提取','计算归一化植被指数，反映研究区植被覆盖与生长状况。',
+    'NDVI = (近红外波段 − 红波段) / (近红外波段 + 红波段)，植被越健康指数越高。',
+    'Toolbox（工具箱）→ Band Algebra（波段代数）→ Band Math（波段运算）。',
+    ['在波段运算中写入 NDVI 表达式并选择对应波段。','选择输出影像与输出目录。','计算 NDVI 结果并按植被等级进行色彩分级显示。'],
+    [{k:'近红外波段',v:'Landsat 8 B5'},{k:'红波段',v:'Landsat 8 B4'},{k:'输出文件夹',v:'待填写'}],
+    ['NDVI 值域一般为 −1 到 1；水体、裸地数值较低，植被数值较高。','输出前核对波段对应关系，避免红 / 近红外波段选错。'],
+    ['波段运算表达式截图','NDVI 分级显示结果截图'],'',''),
+  mapping: baseStep('','专题地图制作（Thematic Mapping）','将分类结果或指数结果制作成规范专题图件，包含图例、比例尺、指北针与图名。',
+    '在制图视图中布置影像、图例、比例尺、指北针与注记，输出可提交的专题图。',
+    'ENVI 视图窗口 → Map Layout（制图布局）→ 添加图例、比例尺、指北针与文本注记。',
+    ['打开分类结果或 NDVI 影像，进入制图布局。','添加图名、图例、比例尺、指北针与必要注记。','调整版面与配色，检查图例类别与图面一致。','导出专题图为图片或 PDF。'],
+    [{k:'图件内容',v:'分类结果 / NDVI（待选择）'},{k:'图面要素',v:'图名、图例、比例尺、指北针、注记'}],
+    ['图例类别名称与分类结果一一对应。','导出分辨率满足作业提交要求。'],
+    ['制图布局版面截图','导出的专题图截图'],'','')
+};
+
+/* ============ 状态读写 ============ */
+const STORE_KEY = 'envi_tutorial_v1';
+let state = loadState();
+let activeId = state.steps[0] ? state.steps[0].id : null;
+
+function loadState(){
+  try{
+    const raw = localStorage.getItem(STORE_KEY);
+    if(raw){ const s = JSON.parse(raw); if(s && Array.isArray(s.steps)) return s; }
+  }catch(e){ console.warn('读取本地存档失败', e); }
+  return defaultState();
+}
+function saveState(){
+  try{ localStorage.setItem(STORE_KEY, JSON.stringify(state)); }
+  catch(e){ alert('本地存储空间不足，请及时导出 Word 并删除部分大截图。'); }
+}
+function uid(){ return 'u' + Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
+function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function byId(id){ return state.steps.find(x=>x.id===id); }
+
+/* ============ 渲染 ============ */
+function renderNav(){
+  const ul = document.getElementById('nav-list');
+  ul.innerHTML = state.steps.map((s,i)=>`
+    <li class="${s.id===activeId?'active':''} ${s.done?'done':''}" data-id="${s.id}">
+      <input type="checkbox" class="nav-check" ${s.done?'checked':''}>
+      <span class="nav-title-text">${esc(s.title)}</span>
+      <span class="nav-idx">${i+1}</span>
+    </li>`).join('');
+  ul.querySelectorAll('li').forEach(li=>{
+    li.addEventListener('click', e=>{
+      if(e.target.classList.contains('nav-check')) return;
+      activeId = li.dataset.id; renderNav(); renderStep();
+    });
+    li.querySelector('.nav-check').addEventListener('change', e=>{
+      const s = byId(li.dataset.id); s.done = e.target.checked; saveState(); renderNav();
+    });
+  });
+}
+
+function renderStep(){
+  const main = document.getElementById('main');
+  const s = byId(activeId);
+  if(!s){ main.innerHTML = '<p>暂无步骤，点击左上角“添加步骤”。'; return; }
+  const flowHtml = s.flow.map((f,i)=>`
+    <li>
+      <input type="text" data-field="flow" data-i="${i}" value="${esc(f)}" placeholder="填写操作步骤">
+      <button class="small" data-act="del-flow" data-i="${i}">删</button>
+    </li>`).join('');
+  const paramHtml = s.params.map((p,i)=>`
+    <tr>
+      <th><input type="text" data-field="param-k" data-i="${i}" value="${esc(p.k)}"></th>
+      <td><input type="text" data-field="param-v" data-i="${i}" value="${esc(p.v)}"></td>
+    </tr>`).join('');
+  const imgHtml = s.images.map((im,i)=>`
+    <div class="img-card">
+      <img src="${im.data}" alt="${esc(im.caption)}">
+      <div class="img-meta">
+        <input class="cap" type="text" data-field="img-cap" data-i="${i}" value="${esc(im.caption)}" placeholder="图注">
+        <div class="size">${(im.size/1024).toFixed(1)} KB</div>
+        <div class="img-ops">
+          <button class="small" data-act="img-up" data-i="${i}">上移</button>
+          <button class="small" data-act="img-down" data-i="${i}">下移</button>
+          <button class="small" data-act="img-del" data-i="${i}">删除</button>
+        </div>
+      </div>
+    </div>`).join('');
+
+  main.innerHTML = `
+    <div class="step-head">
+      <h2><span contenteditable="true" data-field="title">${esc(s.title)}</span></h2>
+      <button class="small" data-act="step-up">↑ 前移</button>
+      <button class="small" data-act="step-down">后移 ↓</button>
+      <button class="small" data-act="step-del">删除步骤</button>
+    </div>
+
+    <div class="field"><label>目的</label><div class="editable" contenteditable="true" data-field="purpose" placeholder="填写本步目的">${esc(s.purpose)}</div></div>
+    <div class="field"><label>简略原理</label><div class="editable" contenteditable="true" data-field="principle" placeholder="填写原理">${esc(s.principle)}</div></div>
+    <div class="field"><label>菜单路径（中文 + 英文对照，以实际版本为准）</label><div class="editable" contenteditable="true" data-field="menu" placeholder="填写菜单路径">${esc(s.menu)}</div></div>
+
+    <div class="field">
+      <label>操作流程（分步）</label>
+      <ol class="flow">${flowHtml}</ol>
+      <button class="small" data-act="add-flow">＋ 添加流程步骤</button>
+    </div>
+
+    <div class="field">
+      <label>参数表</label>
+      <table class="params"><tbody>${paramHtml}</tbody></table>
+      <button class="small" style="margin-top:8px" data-act="add-param">＋ 添加参数行</button>
+    </div>
+
+    <div class="field"><label>注意事项</label><div class="note-box editable" contenteditable="true" data-field="notes" placeholder="填写注意事项">${esc(s.notes.join('\n'))}</div></div>
+
+    <div class="field"><label>建议截图清单</label><div class="shots-list">${s.shots.map(x=>`<span class="shot-chip">${esc(x)}</span>`).join('')}</div></div>
+
+    <div class="file-row">
+      <div><label>输入文件 / 文件夹</label><input type="text" data-field="infile" value="${esc(s.infile)}"></div>
+      <div><label>输出文件 / 文件夹</label><input type="text" data-field="outfile" value="${esc(s.outfile)}"></div>
+    </div>
+
+    <div class="field images">
+      <label>步骤截图（支持 Ctrl+V 粘贴，或点击上传；自动压缩到约 220 KB 以内，逐张排队）</label>
+      <div class="upload-hint">推荐用 Snipaste（F1 截图，可加框、箭头、文字标注）。图片保存在当前浏览器本地。</div>
+      <input type="file" accept="image/*" data-act="file-input" hidden>
+      <button class="small" data-act="btn-upload">上传截图</button>
+      <span class="queue-status" id="queue-status"></span>
+      <div class="img-grid">${imgHtml}</div>
+    </div>`;
+  bindStepEvents(s);
+}
+
+/* ============ 事件绑定 ============ */
+function bindStepEvents(s){
+  main.querySelectorAll('[data-field]').forEach(el=>{
+    const field = el.dataset.field;
+    const handler = ()=>{
+      if(field==='title'||field==='purpose'||field==='principle'||field==='menu'||field==='notes'){
+        if(field==='notes'){ s.notes = el.innerText.split('\n').filter(x=>x.trim()); }
+        else { s[field] = el.innerText; }
+      }else if(field==='flow'){ s.flow[+el.dataset.i] = el.value; }
+      else if(field==='param-k'){ s.params[+el.dataset.i].k = el.value; }
+      else if(field==='param-v'){ s.params[+el.dataset.i].v = el.value; }
+      else if(field==='infile'){ s.infile = el.value; }
+      else if(field==='outfile'){ s.outfile = el.value; }
+      else if(field==='img-cap'){ s.images[+el.dataset.i].caption = el.value; }
+      saveState();
+      if(field==='title') renderNav();
+    };
+    el.addEventListener('input', handler);
+    el.addEventListener('blur', handler);
+  });
+
+  main.querySelectorAll('[data-act]').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      const act = btn.dataset.act; const i = btn.dataset.i!=null?+btn.dataset.i:null;
+      if(act==='add-flow'){ s.flow.push('新的操作步骤'); }
+      else if(act==='del-flow'){ s.flow.splice(i,1); }
+      else if(act==='add-param'){ s.params.push({k:'参数项',v:'参数值'}); }
+      else if(act==='img-up'){ if(i>0){ const t=s.images[i]; s.images[i]=s.images[i-1]; s.images[i-1]=t; } }
+      else if(act==='img-down'){ if(i<s.images.length-1){ const t=s.images[i]; s.images[i]=s.images[i+1]; s.images[i+1]=t; } }
+      else if(act==='img-del'){ s.images.splice(i,1); }
+      else if(act==='step-up'){ const idx=state.steps.indexOf(s); if(idx>0){ const t=state.steps[idx]; state.steps[idx]=state.steps[idx-1]; state.steps[idx-1]=t; } }
+      else if(act==='step-down'){ const idx=state.steps.indexOf(s); if(idx<state.steps.length-1){ const t=state.steps[idx]; state.steps[idx]=state.steps[idx+1]; state.steps[idx+1]=t; } }
+      else if(act==='step-del'){ if(confirm('确定删除本步骤及其截图？')){ state.steps.splice(state.steps.indexOf(s),1); activeId=state.steps[0]?state.steps[0].id:null; } }
+      else if(act==='btn-upload'){ main.querySelector('[data-act=file-input]').click(); return; }
+      else if(act==='file-input'){ return; }
+      saveState(); renderNav(); renderStep();
+      return;
+    });
+  });
+  const fileInput = main.querySelector('[data-act=file-input]');
+  fileInput.addEventListener('change', ()=>{
+    const f = fileInput.files[0]; if(f) queueImage(s, f); fileInput.value='';
+  });
+}
+
+/* ============ 截图压缩、去重、排队 ============ */
+let queue = []; let processing = false;
+async function queueImage(s, file){
+  queue.push({s, file});
+  setQueueStatus(`排队中（${queue.length}）`);
+  if(!processing) processQueue();
+}
+async function processQueue(){
+  processing = true;
+  while(queue.length){
+    const {s, file} = queue.shift();
+    setQueueStatus(`上传中（剩余 ${queue.length}）`);
+    const start = Date.now();
+    const timer = setInterval(()=>{
+      const sec = Math.round((Date.now()-start)/1000);
+      setQueueStatus(`上传中，已等待 ${sec} 秒（剩余 ${queue.length}）`);
+    },1000);
+    try{
+      const hash = await fileHash(file);
+      if(s.images.some(im=>im.hash===hash)){ alert('这张截图已经添加过，未重复插入。'); }
+      else{
+        const compressed = await compressImage(file, 220);
+        if(Date.now()-start > 90000) throw new Error('上传超时（90 秒）');
+        s.images.push({id:uid(), caption:file.name.replace(/\.[^.]+$/,''), data:compressed.data, size:compressed.size, hash});
+        saveState();
+      }
+    }catch(e){
+      clearInterval(timer);
+      setQueueStatus('');
+      alert('截图处理失败：'+e.message+'，可重试。');
+      processing = false; return;
+    }
+    clearInterval(timer);
+  }
+  setQueueStatus('');
+  processing = false;
+  renderNav(); renderStep();
+}
+function setQueueStatus(txt){ const el=document.getElementById('queue-status'); if(el) el.textContent=txt; }
+
+function fileHash(file){
+  return file.arrayBuffer().then(buf=>{
+    const bytes = new Uint8Array(buf); let h=0x811c9dc5;
+    for(let i=0;i<bytes.length;i++){ h^=bytes[i]; h=Math.imul(h,0x01000193); }
+    return 'h'+(h>>>0).toString(16)+'-'+bytes.length;
+  });
+}
+
+function compressImage(file, maxKB){
+  return new Promise((resolve,reject)=>{
+    const img = new Image();
+    const url = URL.createObjectURL(file);
+    img.onload = ()=>{
+      URL.revokeObjectURL(url);
+      let scale = Math.min(1, 1600/img.width, 1600/img.height);
+      let quality = 0.85;
+      const attempt = ()=>{
+        const w = Math.round(img.width*scale), h = Math.round(img.height*scale);
+        const c = document.createElement('canvas'); c.width=w; c.height=h;
+        const ctx = c.getContext('2d'); ctx.drawImage(img,0,0,w,h);
+        const data = c.toDataURL('image/jpeg', quality);
+        const size = Math.round((data.length - data.indexOf(',') - 1)*3/4);
+        if(size <= maxKB*1024 || (scale<=0.4 && quality<=0.5)){ resolve({data,size}); return; }
+        if(quality>0.5){ quality -= 0.1; } else { scale -= 0.15; }
+        attempt();
+      };
+      attempt();
+    };
+    img.onerror = ()=>{ URL.revokeObjectURL(url); reject(new Error('图片无法读取')); };
+    img.src = url;
+  });
+}
+
+/* 粘贴贴图 */
+document.addEventListener('paste', e=>{
+  const items = [...(e.clipboardData?.items||[])].filter(it=>it.type.startsWith('image/'));
+  if(!items.length) return;
+  const s = byId(activeId); if(!s) return;
+  e.preventDefault();
+  items.forEach(it=>{ const f=it.getAsFile(); if(f) queueImage(s,f); });
+});
+
+/* ============ 添加模板步骤 ============ */
+document.getElementById('btn-add').addEventListener('click', ()=>{
+  const keys = Object.keys(TEMPLATES);
+  const label = keys.map((k,i)=>`${i+1}. ${TEMPLATES[k].title}`).join('\n');
+  const choice = prompt('选择要添加的模板步骤（输入序号）：\n'+label, '1');
+  if(choice==null) return;
+  const k = keys[+choice-1]; if(!k){ alert('序号无效'); return; }
+  const t = JSON.parse(JSON.stringify(TEMPLATES[k]));
+  t.id = uid(); t.images = []; t.done = false;
+  state.steps.push(t); activeId = t.id; saveState(); renderNav(); renderStep();
+});
+
+/* ============ 封面信息 ============ */
+['name','sid','cls','title'].forEach(k=>{
+  const el = document.getElementById('cov-'+k);
+  el.addEventListener('input', ()=>{ state.cover[k]=el.value; saveState(); });
+  el.value = state.cover[k]||'';
+});
+
+/* ============ 导出 Word ============ */
+document.getElementById('btn-export').addEventListener('click', exportWord);
+function exportWord(){
+  const c = state.cover;
+  const cover = `
+  <div style="text-align:center;padding-top:160px;">
+    <h1 style="font-size:26px;">${esc(c.title||'ENVI 遥感处理操作教程')}</h1>
+    <p style="margin-top:60px;font-size:15px;">姓名：${esc(c.name)}</p>
+    <p style="font-size:15px;">学号：${esc(c.sid)}</p>
+    <p style="font-size:15px;">班级：${esc(c.cls)}</p>
+  </div>
+  <div style="page-break-after:always;"></div>`;
+
+  const toc = `<h2>目录</h2><ol>${state.steps.map((s,i)=>`<li>${esc(s.title)}</li>`).join('')}</ol>
+  <div style="page-break-after:always;"></div>`;
+
+  const sections = state.steps.map((s,i)=>{
+    const flow = s.flow.map((f,j)=>`<li>${j+1}. ${esc(f)}</li>`).join('');
+    const params = s.params.map(p=>`<tr><th>${esc(p.k)}</th><td>${esc(p.v)}</td></tr>`).join('');
+    const imgs = s.images.map(im=>`<div style="margin:10px 0;"><img src="${im.data}" style="max-width:100%;"/><p style="font-size:12px;color:#555;">图注：${esc(im.caption)}</p></div>`).join('');
+    return `
+    <h2>${i+1}. ${esc(s.title)}</h2>
+    <p><b>目的：</b>${esc(s.purpose)}</p>
+    <p><b>简略原理：</b>${esc(s.principle)}</p>
+    <p><b>菜单路径：</b>${esc(s.menu)}</p>
+    <p><b>操作流程：</b></p><ol>${flow}</ol>
+    <table border="1" cellspacing="0" cellpadding="6" style="border-collapse:collapse;width:100%;"><tbody>${params}</tbody></table>
+    <p><b>注意事项：</b></p><ul>${s.notes.map(n=>`<li>${esc(n)}</li>`).join('')}</ul>
+    <p><b>输入：</b>${esc(s.infile)}　｜　<b>输出：</b>${esc(s.outfile)}</p>
+    ${imgs}
+    <div style="page-break-after:always;"></div>`;
+  }).join('');
+
+  const doc = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word">
+  <head><meta charset="utf-8"><style>body{font-family:"宋体",serif;font-size:12pt;} h1,h2{font-family:"黑体",sans-serif;}</style></head>
+  <body>${cover}${toc}${sections}</body></html>`;
+
+  const blob = new Blob(['\ufeff', doc], {type:'application/msword'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = (c.title||'ENVI遥感操作教程') + '.doc';
+  document.body.appendChild(a); a.click();
+  setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+}
+
+/* ============ 备份 JSON ============ */
+document.getElementById('btn-backup').addEventListener('click', ()=>{
+  const blob = new Blob([JSON.stringify(state,null,2)], {type:'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'ENVI教程备份.json';
+  document.body.appendChild(a); a.click();
+  setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+});
+
+/* ============ 初始化 ============ */
+renderNav(); renderStep();
+</script>
+</body>
+</html>
